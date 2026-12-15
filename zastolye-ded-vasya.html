@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Застолье с дедом Васей</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: #1a1d24;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  #game-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 4 / 3;
+    background: #87ceeb;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .hud-pill {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.94);
+    color: #1e2430;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    white-space: nowrap;
+  }
+  #hud-you { top: 10px; left: 10px; }
+  #hud-ded { top: 10px; left: 175px; }
+  #hud-round { top: 40px; left: 10px; font-size: 11px; padding: 4px 10px; }
+  #btn-pause {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.94);
+    font-size: 17px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #hud-snacks {
+    position: absolute;
+    bottom: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.94);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    max-width: 94%;
+    overflow-x: auto;
+  }
+  .snack-btn {
+    border: none;
+    background: #eef2f7;
+    color: #1e2430;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .snack-btn:active { transform: scale(0.95); }
+  #btn-flick {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    border: none;
+    background: #e5d8c5;
+    color: #2c2218;
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+  }
+  #btn-flick:disabled { opacity: 0.5; cursor: not-allowed; }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 20, 30, 0.62);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 20;
+  }
+  .hidden { display: none !important; }
+  .card {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 18px 20px;
+    width: 100%;
+    max-width: 340px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    color: #1c222d;
+  }
+  .card h2 { font-size: 19px; margin-bottom: 4px; }
+  .card p.sub { font-size: 12px; color: #5b6474; margin-bottom: 12px; }
+  .menu-btn {
+    width: 100%;
+    padding: 10px 14px;
+    margin-top: 8px;
+    border-radius: 999px;
+    border: 1px solid #d5dce6;
+    background: #f5f7fa;
+    color: #1c222d;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .menu-btn.primary {
+    background: #1a56db;
+    color: #fff;
+    border-color: #1a56db;
+  }
+  select.diff-select {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid #cfd7e3;
+    font-size: 14px;
+    font-weight: 600;
+    background: #fff;
+    margin-bottom: 6px;
+  }
+  .shop-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f4f6fa;
+    padding: 8px 10px;
+    border-radius: 12px;
+    margin-top: 7px;
+    text-align: left;
+    font-size: 12px;
+  }
+  .shop-buy {
+    border: none;
+    background: #1a56db;
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .shop-buy:disabled { background: #9aa5b6; cursor: not-allowed; }
+  .row-btns { display: flex; gap: 10px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="scene" width="640" height="480"></canvas>
+
+  <div id="hud-you" class="hud-pill">Ты: 0/200 • 0,0 очк.</div>
+  <div id="hud-ded" class="hud-pill">Дед: 0/200 • 0,0 очк.</div>
+  <div id="hud-round" class="hud-pill">Р.1 • Лёгкий</div>
+  <button id="btn-pause" title="Пауза / Настройки">⚙️</button>
+
+  <div id="hud-snacks"><span>Закуски: пусто</span></div>
+  <button id="btn-flick">Щелбан (-15, 3/3)</button>
+
+  <!-- Главное меню -->
+  <div id="modal-menu" class="overlay">
+    <div class="card">
+      <h2>Застолье с дедом Васей</h2>
+      <p class="sub" id="menu-desc">Перепей деда в гараже до 200 градусов</p>
+      <select id="select-diff" class="diff-select">
+        <option value="easy">Лёгкий (1×)</option>
+        <option value="medium" disabled>Средний (1.25×) 🔒</option>
+        <option value="hard" disabled>Сложный (1.5×) 🔒</option>
+      </select>
+      <p class="sub" id="diff-hint" style="margin-bottom:8px;">Лимит 200° • Щелбаны: 3</p>
+      <button id="btn-start" class="menu-btn primary">▶ Старт</button>
+      <button id="btn-continue" class="menu-btn hidden">⏯ Продолжить партию</button>
+      <button id="btn-shop" class="menu-btn">🏪 Магазин (<span id="bank-val">0,0</span> очк.)</button>
+      <button id="btn-settings" class="menu-btn">⚙️ Настройки</button>
+    </div>
+  </div>
+
+  <!-- Магазин -->
+  <div id="modal-shop" class="overlay hidden">
+    <div class="card">
+      <h2>Гаражный ларёк</h2>
+      <p class="sub">Баланс: <b id="shop-bank">0,0</b> очк.</p>
+      <div class="shop-item">
+        <div><b>🍞 Хлеб</b> (-5 пьянства)<br><span style="color:#666">В наличии: <span id="cnt-bread">0</span></span></div>
+        <button class="shop-buy" data-item="bread" data-cost="180">180 очк.</button>
+      </div>
+      <div class="shop-item">
+        <div><b>🥩 Мясцо</b> (-10 пьян. + бафф -2.5%)<br><span style="color:#666">В наличии: <span id="cnt-meat">0</span></span></div>
+        <button class="shop-buy" data-item="meat" data-cost="650">650 очк.</button>
+      </div>
+      <div class="shop-item">
+        <div><b>🐟 Шпроты</b> (-20 пьян. + бафф -5% 6с)<br><span style="color:#666">В наличии: <span id="cnt-sprats">0</span></span></div>
+        <button class="shop-buy" data-item="sprats" data-cost="1400">1400 очк.</button>
+      </div>
+      <button id="btn-shop-close" class="menu-btn">Назад</button>
+    </div>
+  </div>
+
+  <!-- Настройки / Пауза -->
+  <div id="modal-pause" class="overlay hidden">
+    <div class="card">
+      <h2 id="pause-title">Пауза</h2>
+      <p class="sub">Звуки и музыка остановлены</p>
+      <button id="btn-toggle-music" class="menu-btn">🎵 Музыка: ВКЛ</button>
+      <button id="btn-resume" class="menu-btn primary">Продолжить</button>
+      <button id="btn-to-menu" class="menu-btn">В главное меню</button>
+    </div>
+  </div>
+
+  <!-- Подтверждение выпивки / Самогонки -->
+  <div id="modal-confirm" class="overlay hidden">
+    <div class="card">
+      <h2 id="confirm-title">Выпить?</h2>
+      <p class="sub" id="confirm-text">Крепость: 15°</p>
+      <div class="row-btns">
+        <button id="btn-confirm-yes" class="menu-btn primary" style="margin-top:0">Да</button>
+        <button id="btn-confirm-no" class="menu-btn" style="margin-top:0">Нет</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Финал -->
+  <div id="modal-end" class="overlay hidden">
+    <div class="card">
+      <h2 id="end-title">Победа!</h2>
+      <p class="sub" id="end-text">Дед Вася отключился!</p>
+      <button id="btn-end-menu" class="menu-btn primary">В главное меню</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+
+  // --- Состояние и сохранения ---
+  const SAVE_KEY = 'ded_vasya_save_v1';
+  let saveData = {
+    bank: 0,
+    unlocked: { easy: true, medium: false, hard: false },
+    inv: { bread: 0, meat: 0, sprats: 0 },
+    musicOn: true,
+    activeRun: null
+  };
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) Object.assign(saveData, JSON.parse(raw));
+  } catch (e) {}
+
+  function persist() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+  }
+
+  const DIFFS = {
+    easy:   { name: 'Лёгкий',  limit: 200, mult: 1.0,  flicks: 3 },
+    medium: { name: 'Средний', limit: 300, mult: 1.25, flicks: 2 },
+    hard:   { name: 'Сложный', limit: 400, mult: 1.5,  flicks: 1 }
+  };
+
+  let state = {
+    screen: 'menu', // menu | playing | paused | gameover
+    diff: 'easy',
+    round: 1,
+    youDrunk: 0,
+    dedDrunk: 0,
+    youScore: 0,
+    dedScore: 0,
+    flicksLeft: 3,
+    flickUsedRound: false,
+    flickSelecting: false,
+    playerOpenedIdx: -1,
+    turn: 'player', // player | ded_think | ded_pick | ded_drink | ded_after | ambulance
+    bottles: [],
+    selectedBottle: -1,
+    dedLookIdx: -1,
+    dedSpeech: '',
+    dedSpeechTimer: 0,
+    dedDrinkProgress: 0, // 0..1
+    dedDrinkBottle: null,
+    meatBuff: false,
+    spratsBuffUntil: 0,
+    ambulanceX: -160,
+    playerStunned: false,
+    timers: []
+  };
+
+  function addTimer(fn, ms) {
+    const id = setTimeout(() => {
+      state.timers = state.timers.filter(t => t !== id);
+      if (state.screen === 'playing') fn();
+    }, ms);
+    state.timers.push(id);
+    return id;
+  }
+
+  function clearTimers() {
+    state.timers.forEach(clearTimeout);
+    state.timers = [];
+  }
+
+  // --- Web Audio API синтезатор ---
+  let audioCtx = null;
+  let musicInterval = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended' && state.screen === 'playing') {
+      audioCtx.resume();
+    }
+  }
+
+  function stopAllAudio() {
+    if (musicInterval) {
+      clearInterval(musicInterval);
+      musicInterval = null;
+    }
+    if (audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend();
+    }
+  }
+
+  function startMusic() {
+    if (musicInterval || !saveData.musicOn || state.screen !== 'playing') return;
+    ensureAudio();
+    const notes = [146.83, 174.61, 220.00, 174.61, 164.81, 196.00, 246.94, 196.00];
+    let step = 0;
+    musicInterval = setInterval(() => {
+      if (!saveData.musicOn || state.screen !== 'playing' || !audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = notes[step % notes.length];
+      gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.36);
+      step++;
+    }, 450);
+  }
+
+  function playGulp() {
+    if (!audioCtx || state.screen !== 'playing') return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(480, audioCtx.currentTime + 0.14);
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.16);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.17);
+  }
+
+  function playBurp() {
+    if (!audioCtx || state.screen !== 'playing') return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(115, audioCtx.currentTime);
+    osc.frequency.linearRampToValueAtTime(72, audioCtx.currentTime + 0.45);
+    gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.48);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.5);
+  }
+
+  function playMumble() {
+    if (!audioCtx || state.screen !== 'playing') return;
+    for (let i = 0; i < 4; i++) {
+      const t = audioCtx.currentTime + i * 0.09;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(95 + (i % 2) * 25, t);
+      gain.gain.setValueAtTime(0.06, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.08);
+    }
+  }
+
+  function playSnackSound(type) {
+    if (!audioCtx || state.screen !== 'playing') return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    if (type === 'bread') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.18);
+    } else if (type === 'meat') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+    } else {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(950, now);
+      osc.frequency.exponentialRampToValueAtTime(320, now + 0.22);
+    }
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.27);
+  }
+
+  // --- Логика раундов и бутылок ---
+  function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+  function setupRound() {
+    const vals = [randInt(1, 8), randInt(9, 17), randInt(18, 25)].sort(() => Math.random() - 0.5);
+    state.bottles = vals.map((deg, idx) => ({
+      idx,
+      deg,
+      revealed: false,
+      empty: false,
+      liquid: 1.0
+    }));
+    state.playerOpenedIdx = -1;
+    state.flickUsedRound = false;
+    state.flickSelecting = false;
+    state.selectedBottle = -1;
+    state.dedLookIdx = -1;
+    state.turn = 'player';
+    updateHUD();
+  }
+
+  function sayDed(text, duration = 2000) {
+    state.dedSpeech = text;
+    state.dedSpeechTimer = duration;
+    playMumble();
+  }
+
+  function updateHUD() {
+    const cfg = DIFFS[state.diff];
+    document.getElementById('hud-you').textContent =
+      `Ты: ${Math.round(state.youDrunk)}/${cfg.limit} • ${state.youScore.toFixed(1).replace('.', ',')} очк.`;
+    document.getElementById('hud-ded').textContent =
+      `Дед: ${Math.round(state.dedDrunk)}/${cfg.limit} • ${state.dedScore.toFixed(1).replace('.', ',')} очк.`;
+    document.getElementById('hud-round').textContent = `Р.${state.round} • ${cfg.name}`;
+
+    const btnFlick = document.getElementById('btn-flick');
+    btnFlick.textContent = state.flickSelecting
+      ? 'Выбери закрытую...'
+      : `Щелбан (-15, ${state.flicksLeft}/${cfg.flicks})`;
+    btnFlick.disabled = state.turn !== 'player' || state.flickUsedRound || state.flicksLeft <= 0 || state.youScore < 15;
+
+    const snacksEl = document.getElementById('hud-snacks');
+    const items = [];
+    if (saveData.inv.bread > 0) items.push(`<button class="snack-btn" onclick="useSnack('bread')">🍞 Хлеб ×${saveData.inv.bread}</button>`);
+    if (saveData.inv.meat > 0) items.push(`<button class="snack-btn" onclick="useSnack('meat')">🥩 Мясцо ×${saveData.inv.meat}</button>`);
+    if (saveData.inv.sprats > 0) items.push(`<button class="snack-btn" onclick="useSnack('sprats')">🐟 Шпроты ×${saveData.inv.sprats}</button>`);
+    snacksEl.innerHTML = items.length ? `<span>Закуски:</span>${items.join('')}` : `<span>Закуски: пусто</span>`;
+  }
+
+  window.useSnack = function(type) {
+    if (state.screen !== 'playing' || state.turn !== 'player') return;
+    if (saveData.inv[type] <= 0) return;
+    saveData.inv[type]--;
+    playSnackSound(type);
+    if (type === 'bread') {
+      state.youDrunk = Math.max(0, state.youDrunk - 5);
+    } else if (type === 'meat') {
+      state.youDrunk = Math.max(0, state.youDrunk - 10);
+      state.meatBuff = true;
+    } else if (type === 'sprats') {
+      state.youDrunk = Math.max(0, state.youDrunk - 20);
+      state.spratsBuffUntil = Date.now() + 6000;
+    }
+    persist();
+    updateHUD();
+  };
+
+  function saveRunState() {
+    saveData.activeRun = {
+      diff: state.diff,
+      round: state.round,
+      youDrunk: state.youDrunk,
+      dedDrunk: state.dedDrunk,
+      youScore: state.youScore,
+      dedScore: state.dedScore,
+      flicksLeft: state.flicksLeft
+    };
+    persist();
+  }
+
+  function finishGame(playerWon, reason) {
+    clearTimers();
+    stopAllAudio();
+    state.screen = 'gameover';
+    saveData.bank += state.youScore;
+    saveData.activeRun = null;
+    if (playerWon) {
+      if (state.diff === 'easy') saveData.unlocked.medium = true;
+      if (state.diff === 'medium') saveData.unlocked.hard = true;
+    }
+    persist();
+    document.getElementById('end-title').textContent = playerWon ? 'Победа!' : 'Ты отключился!';
+    document.getElementById('end-text').textContent = `${reason} Итого: ${state.youScore.toFixed(1).replace('.', ',')} очк.`;
+    document.getElementById('modal-end').classList.remove('hidden');
+  }
+
+  function checkDedSnacks() {
+    const d = state.dedDrunk;
+    if (state.diff === 'medium') {
+      if (d >= 255 && Math.random() < 0.20) {
+        state.dedDrunk = Math.max(0, state.dedDrunk - 35);
+        sayDed('Эх, шпротики пошли! (-35°)', 2200);
+      } else if (d >= 150 && Math.random() < 0.45) {
+        state.dedDrunk = Math.max(0, state.dedDrunk - 25);
+        sayDed('Бабушкин огурчик! (-25°)', 2200);
+      }
+    } else if (state.diff === 'hard') {
+      if (d >= 300 && Math.random() < 0.05) {
+        openSamogonOffer();
+        return true;
+      }
+      if (d >= 340 && Math.random() < 0.30) {
+        state.dedDrunk = Math.max(0, state.dedDrunk - 35);
+        sayDed('Шпроты спасают! (-35°)', 2200);
+      } else if (d >= 200 && Math.random() < 0.55) {
+        state.dedDrunk = Math.max(0, state.dedDrunk - 25);
+        sayDed('Соленья в ход! (-25°)', 2200);
+      } else if (d >= 130 && Math.random() < 0.70) {
+        state.dedDrunk = Math.max(0, state.dedDrunk - 5);
+        sayDed('Рыбку понюхал... (-5°)', 2000);
+      }
+    }
+    return false;
+  }
+
+  function openSamogonOffer() {
+    const modal = document.getElementById('modal-confirm');
+    document.getElementById('confirm-title').textContent = 'Элитный самогон деда!';
+    document.getElementById('confirm-text').textContent = 'Дед предлагает тяпнуть первым: +200 очк., но +50° пьянства. Выпьешь?';
+    modal.classList.remove('hidden');
+    document.getElementById('btn-confirm-yes').onclick = () => {
+      modal.classList.add('hidden');
+      playGulp();
+      playBurp();
+      state.youScore += 200;
+      state.youDrunk += 50;
+      updateHUD();
+      if (state.youDrunk >= DIFFS[state.diff].limit) {
+        finishGame(false, 'Элитный самогон свалил тебя с ног!');
+      } else {
+        nextRound();
+      }
+    };
+    document.getElementById('btn-confirm-no').onclick = () => {
+      modal.classList.add('hidden');
+      playGulp();
+      playBurp();
+      state.dedScore += 200;
+      state.dedDrunk += 15;
+      sayDed('Сам выпью, слабак!', 2000);
+      updateHUD();
+      if (state.dedDrunk >= DIFFS[state.diff].limit) {
+        finishGame(true, 'Даже свой самогон не спас деда!');
+      } else {
+        addTimer(nextRound, 2000);
+      }
+    };
+  }
+
+  function nextRound() {
+    state.round++;
+    saveRunState();
+    setupRound();
+    sayDed('Ну, давай по новой!', 1600);
+  }
+
+  function startDedTurn() {
+    state.turn = 'ded_think';
+    updateHUD();
+    const avail = state.bottles.filter(b => !b.empty);
+    if (!avail.length) { nextRound(); return; }
+
+    // Живой взгляд деда по бутылкам за 1.5 сек
+    let lookStep = 0;
+    const lookTimer = setInterval(() => {
+      if (state.turn !== 'ded_think' || state.screen !== 'playing') {
+        clearInterval(lookTimer);
+        return;
+      }
+      state.dedLookIdx = avail[lookStep % avail.length].idx;
+      lookStep++;
+    }, 350);
+
+    addTimer(() => {
+      clearInterval(lookTimer);
+      // Анти-стрик: если дед сильно отстаёт по очкам, чуть чаще берёт более крепкую
+      let chosen = avail[Math.floor(Math.random() * avail.length)];
+      if (state.youScore - state.dedScore > 40) {
+        chosen = avail.reduce((a, b) => (b.deg > a.deg ? b : a), avail[0]);
+      }
+      state.dedLookIdx = chosen.idx;
+      chosen.revealed = true; // Видно число перед тем как бутылка исчезнет!
+      state.turn = 'ded_pick';
+      sayDed(`Беру ${chosen.deg}°!`, 1200);
+
+      addTimer(() => {
+        state.turn = 'ded_drink';
+        state.dedDrinkBottle = chosen;
+        state.dedDrinkProgress = 0;
+        chosen.empty = true;
+        state.dedLookIdx = -1;
+
+        // 3 секунды опустошения со звуками глотков
+        let gulpCount = 0;
+        const gulpInt = setInterval(() => {
+          if (state.screen !== 'playing' || state.turn !== 'ded_drink') {
+            clearInterval(gulpInt);
+            return;
+          }
+          playGulp();
+          gulpCount++;
+        }, 650);
+
+        const startT = performance.now();
+        function animDrink(now) {
+          if (state.screen === 'paused') {
+            requestAnimationFrame(animDrink);
+            return;
+          }
+          const p = Math.min(1, (now - startT) / 3000);
+          state.dedDrinkProgress = p;
+          chosen.liquid = 1 - p;
+          if (p < 1 && state.turn === 'ded_drink') {
+            requestAnimationFrame(animDrink);
+          }
+        }
+        requestAnimationFrame(animDrink);
+
+        addTimer(() => {
+          clearInterval(gulpInt);
+          playBurp();
+          const cfg = DIFFS[state.diff];
+          state.dedScore += chosen.deg * 2.5 * cfg.mult;
+          state.dedDrunk += chosen.deg * 2;
+          state.dedDrinkBottle = null;
+          state.turn = 'ded_after';
+          updateHUD();
+
+          if (state.dedDrunk >= cfg.limit) {
+            // 1% шанс на скорую помощь
+            if (Math.random() < 0.01) {
+              state.turn = 'ambulance';
+              state.ambulanceX = -180;
+              sayDed('Ой, моторчик...', 2000);
+              addTimer(() => {
+                state.dedDrunk = Math.max(0, state.dedDrunk - 100);
+                sayDed('Откачали! Продолжаем!', 2000);
+                updateHUD();
+                addTimer(nextRound, 2000);
+              }, 2600);
+              return;
+            }
+            finishGame(true, `Дед Вася перебрал (${Math.round(state.dedDrunk)}/${cfg.limit}°) и уснул!`);
+            return;
+          }
+
+          sayDed('Ух, хорошо пошла!', 2000);
+          if (!checkDedSnacks()) {
+            addTimer(nextRound, 2000);
+          }
+        }, 3000);
+      }, 500);
+    }, 1500);
+  }
+
+  function drinkPlayerBottle(bottle) {
+    const cfg = DIFFS[state.diff];
+    playGulp();
+    addTimer(playBurp, 350);
+
+    let drunkAdd = bottle.deg * 2;
+    if (state.meatBuff) {
+      drunkAdd *= Math.max(0.1, 1 - (bottle.deg * 0.025));
+      state.meatBuff = false;
+    }
+    if (Date.now() < state.spratsBuffUntil) {
+      drunkAdd *= 0.95;
+    }
+
+    state.youScore += bottle.deg * 2.5 * cfg.mult;
+    state.youDrunk += drunkAdd;
+    bottle.empty = true;
+    bottle.liquid = 0;
+    state.selectedBottle = -1;
+    updateHUD();
+
+    if (state.youDrunk >= cfg.limit) {
+      finishGame(false, `Ты перебрал (${Math.round(state.youDrunk)}/${cfg.limit}°) и отключился!`);
+      return;
+    }
+    startDedTurn();
+  }
+
+  // --- Обработка кликов по бутылкам на холсте ---
+  function getBottleRects() {
+    const xs = [165, 320, 475];
+    return xs.map((x, idx) => ({ idx, x, y: 270, w: 64, h: 135 }));
+  }
+
+  canvas.addEventListener('click', (e) => {
+    if (state.screen !== 'playing' || state.turn !== 'player') return;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+
+    const rects = getBottleRects();
+    for (const r of rects) {
+      const b = state.bottles[r.idx];
+      if (!b || b.empty) continue;
+      if (mx >= r.x - 42 && mx <= r.x + 42 && my >= r.y - 20 && my <= r.y + r.h) {
+        // Режим щелбана
+        if (state.flickSelecting) {
+          if (b.revealed) return;
+          state.flickSelecting = false;
+          state.flickUsedRound = true;
+          state.flicksLeft--;
+          state.youScore -= 15;
+          b.revealed = true;
+          state.selectedBottle = b.idx;
+          updateHUD();
+
+          if (state.diff === 'hard' && Math.random() < 0.25) {
+            sayDed('Ну ты и щелкнул, аж сам вырубился!', 2200);
+            addTimer(() => {
+              if (Math.random() < 0.30) {
+                state.youDrunk += 35;
+                playGulp();
+                sayDed('Держи моей настойки, пока спишь! (+35°)', 2200);
+                updateHUD();
+                if (state.youDrunk >= DIFFS.hard.limit) {
+                  finishGame(false, 'Дед напоил тебя в отключке!');
+                  return;
+                }
+              }
+              startDedTurn();
+            }, 1500);
+          }
+          return;
+        }
+
+        // Обычный выбор: разрешено открыть только 1 бутылку за раунд
+        if (!b.revealed) {
+          if (state.playerOpenedIdx !== -1) return; // Уже открыта 1 бутылка!
+          b.revealed = true;
+          state.playerOpenedIdx = b.idx;
+          state.selectedBottle = b.idx;
+          updateHUD();
+        } else {
+          // Повторный клик по открытой бутылке -> ГУИ Выпить? Да/Нет
+          state.selectedBottle = b.idx;
+          const modal = document.getElementById('modal-confirm');
+          document.getElementById('confirm-title').textContent = 'Выпить?';
+          document.getElementById('confirm-text').textContent =
+            `Бутылка ${b.deg}° (+${(b.deg * 2.5 * DIFFS[state.diff].mult).toFixed(1)} очк., +${b.deg * 2}° пьянства)`;
+          modal.classList.remove('hidden');
+          document.getElementById('btn-confirm-yes').onclick = () => {
+            modal.classList.add('hidden');
+            drinkPlayerBottle(b);
+          };
+          document.getElementById('btn-confirm-no').onclick = () => {
+            modal.classList.add('hidden');
+          };
+        }
+        break;
+      }
+    }
+  });
+
+  // --- Отрисовка сцены ---
+  function drawScene(ts) {
+    const t = ts * 0.001;
+    // Небо и солнце
+    ctx.fillStyle = '#87CEFA';
+    ctx.fillRect(0, 0, 640, 320);
+    ctx.fillStyle = '#FFE066';
+    ctx.beginPath();
+    ctx.arc(85, 65, 32, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Гаражи на фоне
+    const garageColors = ['#7c8798', '#68768a', '#7c8798', '#68768a'];
+    const doorColors = ['#3d5a58', '#2f4858', '#3d5a58', '#2f4858'];
+    for (let i = 0; i < 4; i++) {
+      const gx = 30 + i * 148;
+      ctx.fillStyle = garageColors[i];
+      ctx.fillRect(gx, 115, 142, 185);
+      ctx.fillStyle = '#525b68';
+      ctx.fillRect(gx - 4, 108, 150, 12);
+      // Ворота
+      ctx.fillStyle = doorColors[i];
+      ctx.fillRect(gx + 14, 145, 114, 150);
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(gx + 14, 145, 114, 150);
+      ctx.beginPath();
+      ctx.moveTo(gx + 71, 145);
+      ctx.lineTo(gx + 71, 295);
+      ctx.stroke();
+      // Номер гаража
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(gx + 55, 124, 32, 16);
+      ctx.fillStyle = '#222';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(12 + i, gx + 71, 136);
+    }
+
+    // Дед Вася за столом
+    ctx.save();
+    const sway = Math.sin(t * 2) * (2 + state.dedDrunk * 0.02);
+    const drinkTilt = state.turn === 'ded_drink' ? -0.22 : 0;
+    ctx.translate(320 + sway, 225);
+    ctx.rotate(drinkTilt);
+
+    // Тело / фуфайка
+    ctx.fillStyle = '#385745';
+    ctx.beginPath();
+    ctx.roundRect(-55, 15, 110, 95, 24);
+    ctx.fill();
+    // Рубашка воротник
+    ctx.fillStyle = '#d9cbb8';
+    ctx.beginPath();
+    ctx.moveTo(-18, 15);
+    ctx.lineTo(0, 42);
+    ctx.lineTo(18, 15);
+    ctx.fill();
+
+    // Голова
+    ctx.fillStyle = '#f2c19c';
+    ctx.beginPath();
+    ctx.arc(0, -18, 34, 0, Math.PI * 2);
+    ctx.fill();
+    // Румянец от пьянства
+    if (state.dedDrunk > 40) {
+      ctx.fillStyle = `rgba(225, 65, 65, ${Math.min(0.55, state.dedDrunk / 350)})`;
+      ctx.beginPath();
+      ctx.arc(-16, -12, 8, 0, Math.PI * 2);
+      ctx.arc(16, -12, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Глаза (смотрят на выбранную бутылку)
+    const lookOffset = state.dedLookIdx === 0 ? -4 : state.dedLookIdx === 2 ? 4 : 0;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(-12, -22, 6, 0, Math.PI * 2);
+    ctx.arc(12, -22, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1b2028';
+    ctx.beginPath();
+    ctx.arc(-12 + lookOffset, -22, 3, 0, Math.PI * 2);
+    ctx.arc(12 + lookOffset, -22, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Нос и седые усы
+    ctx.fillStyle = '#e09a73';
+    ctx.beginPath();
+    ctx.arc(0, -14, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e8ecf2';
+    ctx.beginPath();
+    ctx.ellipse(-11, -6, 12, 5, -0.15, 0, Math.PI * 2);
+    ctx.ellipse(11, -6, 12, 5, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Кепка деда
+    ctx.fillStyle = '#252b34';
+    ctx.beginPath();
+    ctx.arc(0, -34, 34, Math.PI, 0);
+    ctx.fill();
+    ctx.fillRect(-36, -36, 72, 8);
+
+    // Если дед пьёт — бутылка вплотную ко рту с убывающей жидкостью
+    if (state.turn === 'ded_drink' && state.dedDrinkBottle) {
+      ctx.save();
+      ctx.translate(22, -2);
+      ctx.rotate(-1.15);
+      // Стекло бутылки
+      ctx.fillStyle = 'rgba(130, 195, 110, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(-14, -45, 28, 52, 6);
+      ctx.fill();
+      ctx.fillRect(-6, -68, 12, 25);
+      // Тёмная жидкость внутри убывает
+      const liqH = 44 * Math.max(0, 1 - state.dedDrinkProgress);
+      if (liqH > 1) {
+        ctx.fillStyle = '#2d5a27';
+        ctx.fillRect(-12, 5 - liqH, 24, liqH);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Деревянный стол
+    ctx.fillStyle = '#8b5a2b';
+    ctx.fillRect(0, 305, 640, 175);
+    ctx.fillStyle = '#6e441e';
+    ctx.fillRect(0, 305, 640, 10);
+    ctx.strokeStyle = 'rgba(45, 25, 10, 0.35)';
+    ctx.lineWidth = 2;
+    for (let y = 340; y < 480; y += 36) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(640, y);
+      ctx.stroke();
+    }
+
+    // 3 бутылки на столе с плавным парением и пунктирным кругом выбора
+    const rects = getBottleRects();
+    rects.forEach((r) => {
+      const b = state.bottles[r.idx];
+      if (!b || b.empty) return;
+
+      const isHighlighted = (state.selectedBottle === r.idx) || (state.dedLookIdx === r.idx) || (state.flickSelecting && !b.revealed);
+      const hoverY = Math.sin(t * 3 + r.idx * 1.4) * 4;
+
+      // Пунктирный круг под выбранной/подсвеченной бутылкой
+      if (isHighlighted) {
+        ctx.save();
+        ctx.strokeStyle = state.dedLookIdx === r.idx ? '#ff9f1c' : '#ffe066';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.ellipse(r.x, r.y + 118, 38, 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Тень на столе
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y + 118, 26, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const by = r.y + hoverY;
+      // Бутылка из светло-зелёного стекла
+      ctx.fillStyle = 'rgba(135, 198, 112, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(r.x - 22, by + 36, 44, 78, 10);
+      ctx.fill();
+      // Горлышко
+      ctx.fillRect(r.x - 9, by + 6, 18, 32);
+      // Пробка
+      ctx.fillStyle = '#c94a38';
+      ctx.fillRect(r.x - 10, by + 2, 20, 7);
+
+      // Тёмная жидкость внутри
+      ctx.fillStyle = '#2d5a27';
+      ctx.beginPath();
+      ctx.roundRect(r.x - 18, by + 44, 36, 66, 7);
+      ctx.fill();
+
+      // Этикетка
+      ctx.fillStyle = '#f6f1e3';
+      ctx.fillRect(r.x - 15, by + 64, 30, 26);
+      ctx.fillStyle = '#8b5a2b';
+      ctx.fillRect(r.x - 10, by + 72, 20, 3);
+      ctx.fillRect(r.x - 10, by + 79, 14, 3);
+
+      // Плашка со знаком вопроса или градусами над бутылкой
+      ctx.fillStyle = b.revealed ? '#ffd166' : '#1f2633';
+      ctx.beginPath();
+      ctx.roundRect(r.x - 26, by - 30, 52, 24, 12);
+      ctx.fill();
+      ctx.fillStyle = b.revealed ? '#1a1d24' : '#ffffff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.revealed ? `${b.deg}°` : '?', r.x, by - 14);
+    });
+
+    // Речевое облачко сбоку от головы деда Васи
+    if (state.dedSpeech && state.dedSpeechTimer > 0) {
+      ctx.save();
+      const bx = 372, by = 148, bw = 210, bh = 44;
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 12);
+      ctx.fill();
+      // Хвостик к голове деда
+      ctx.beginPath();
+      ctx.moveTo(bx, by + 22);
+      ctx.lineTo(bx - 14, by + 28);
+      ctx.lineTo(bx, by + 32);
+      ctx.fill();
+
+      ctx.fillStyle = '#1c222d';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Дед Вася:', bx + 12, by + 17);
+      ctx.font = '12px sans-serif';
+      ctx.fillText(state.dedSpeech, bx + 12, by + 34, bw - 20);
+      ctx.restore();
+    }
+
+    // Скорая помощь (1% шанс при отключке деда)
+    if (state.turn === 'ambulance') {
+      state.ambulanceX = Math.min(180, state.ambulanceX + 4);
+      const ax = state.ambulanceX;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(ax, 210, 150, 85, 10);
+      ctx.fill();
+      ctx.fillStyle = '#e63946';
+      ctx.fillRect(ax, 250, 150, 12);
+      ctx.fillRect(ax + 58, 222, 8, 22);
+      ctx.fillRect(ax + 51, 229, 22, 8);
+      // Медик в халате и маске
+      ctx.fillStyle = '#f8f9fa';
+      ctx.fillRect(ax + 165, 235, 34, 60);
+      ctx.fillStyle = '#f2c19c';
+      ctx.beginPath();
+      ctx.arc(ax + 182, 222, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4cc9f0';
+      ctx.fillRect(ax + 172, 221, 20, 9);
+    }
+  }
+
+  let lastFrame = performance.now();
+  function loop(now) {
+    const dt = now - lastFrame;
+    lastFrame = now;
+    if (state.screen === 'playing' && state.dedSpeechTimer > 0) {
+      state.dedSpeechTimer -= dt;
+    }
+    drawScene(now);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // --- Управление меню и кнопками ---
+  function refreshMenuUI() {
+    const sel = document.getElementById('select-diff');
+    sel.options[1].disabled = !saveData.unlocked.medium;
+    sel.options[1].text = saveData.unlocked.medium ? 'Средний (1.25×)' : 'Средний (1.25×) 🔒';
+    sel.options[2].disabled = !saveData.unlocked.hard;
+    sel.options[2].text = saveData.unlocked.hard ? 'Сложный (1.5×)' : 'Сложный (1.5×) 🔒';
+
+    const cfg = DIFFS[sel.value];
+    document.getElementById('menu-desc').textContent = `Перепей деда в гараже до ${cfg.limit} градусов`;
+    document.getElementById('diff-hint').textContent = `Лимит ${cfg.limit}° • Множитель ${cfg.mult}× • Щелбаны: ${cfg.flicks}`;
+    document.getElementById('bank-val').textContent = saveData.bank.toFixed(1).replace('.', ',');
+    document.getElementById('btn-continue').classList.toggle('hidden', !saveData.activeRun);
+  }
+
+  document.getElementById('select-diff').addEventListener('change', refreshMenuUI);
+
+  document.getElementById('btn-start').addEventListener('click', () => {
+    const diff = document.getElementById('select-diff').value;
+    const cfg = DIFFS[diff];
+    state.diff = diff;
+    state.round = 1;
+    state.youDrunk = 0;
+    state.dedDrunk = 0;
+    state.youScore = 0;
+    state.dedScore = 0;
+    state.flicksLeft = cfg.flicks;
+    state.meatBuff = false;
+    state.spratsBuffUntil = 0;
+    state.screen = 'playing';
+    document.getElementById('modal-menu').classList.add('hidden');
+    ensureAudio();
+    startMusic();
+    setupRound();
+    sayDed('Ну, давай!', 1800);
+  });
+
+  document.getElementById('btn-continue').addEventListener('click', () => {
+    const r = saveData.activeRun;
+    if (!r) return;
+    Object.assign(state, r);
+    state.screen = 'playing';
+    document.getElementById('modal-menu').classList.add('hidden');
+    ensureAudio();
+    startMusic();
+    setupRound();
+  });
+
+  document.getElementById('btn-flick').addEventListener('click', () => {
+    if (state.screen !== 'playing' || state.turn !== 'player') return;
+    if (state.flickUsedRound || state.flicksLeft <= 0 || state.youScore < 15) return;
+    state.flickSelecting = !state.flickSelecting;
+    updateHUD();
+  });
+
+  document.getElementById('btn-pause').addEventListener('click', () => {
+    if (state.screen !== 'playing') return;
+    state.screen = 'paused';
+    stopAllAudio();
+    document.getElementById('btn-toggle-music').textContent = `🎵 Музыка: ${saveData.musicOn ? 'ВКЛ' : 'ВЫКЛ'}`;
+    document.getElementById('modal-pause').classList.remove('hidden');
+  });
+
+  document.getElementById('btn-settings').addEventListener('click', () => {
+    document.getElementById('btn-toggle-music').textContent = `🎵 Музыка: ${saveData.musicOn ? 'ВКЛ' : 'ВЫКЛ'}`;
+    document.getElementById('modal-pause').classList.remove('hidden');
+  });
+
+  document.getElementById('btn-toggle-music').addEventListener('click', () => {
+    saveData.musicOn = !saveData.musicOn;
+    persist();
+    document.getElementById('btn-toggle-music').textContent = `🎵 Музыка: ${saveData.musicOn ? 'ВКЛ' : 'ВЫКЛ'}`;
+  });
+
+  document.getElementById('btn-resume').addEventListener('click', () => {
+    document.getElementById('modal-pause').classList.add('hidden');
+    if (state.screen === 'paused') {
+      state.screen = 'playing';
+      ensureAudio();
+      startMusic();
+    }
+  });
+
+  document.getElementById('btn-to-menu').addEventListener('click', () => {
+    clearTimers();
+    stopAllAudio();
+    if (state.screen === 'paused') saveRunState();
+    state.screen = 'menu';
+    document.getElementById('modal-pause').classList.add('hidden');
+    refreshMenuUI();
+    document.getElementById('modal-menu').classList.remove('hidden');
+  });
+
+  document.getElementById('btn-end-menu').addEventListener('click', () => {
+    document.getElementById('modal-end').classList.add('hidden');
+    state.screen = 'menu';
+    refreshMenuUI();
+    document.getElementById('modal-menu').classList.remove('hidden');
+  });
+
+  function refreshShopUI() {
+    document.getElementById('shop-bank').textContent = saveData.bank.toFixed(1).replace('.', ',');
+    document.getElementById('cnt-bread').textContent = saveData.inv.bread;
+    document.getElementById('cnt-meat').textContent = saveData.inv.meat;
+    document.getElementById('cnt-sprats').textContent = saveData.inv.sprats;
+    document.querySelectorAll('.shop-buy').forEach(btn => {
+      btn.disabled = saveData.bank < Number(btn.dataset.cost);
+    });
+  }
+
+  document.getElementById('btn-shop').addEventListener('click', () => {
+    refreshShopUI();
+    document.getElementById('modal-shop').classList.remove('hidden');
+  });
+
+  document.getElementById('btn-shop-close').addEventListener('click', () => {
+    document.getElementById('modal-shop').classList.add('hidden');
+    refreshMenuUI();
+  });
+
+  document.querySelectorAll('.shop-buy').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cost = Number(btn.dataset.cost);
+      const item = btn.dataset.item;
+      if (saveData.bank < cost) return;
+      saveData.bank -= cost;
+      saveData.inv[item]++;
+      persist();
+      refreshShopUI();
+    });
+  });
+
+  refreshMenuUI();
+})();
+</script>
+</body>
+</html>
